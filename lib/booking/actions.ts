@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import {
   bookingSchema,
   validateRuleConstraints,
@@ -165,22 +166,41 @@ export async function createBookingAction(formData: FormData) {
   redirect("/bookings?success=Booking%20created");
 }
 
+const bookingIdSchema = z.string().uuid("Invalid booking.");
+
 export async function cancelBookingAction(formData: FormData) {
   const user = await requireUser();
-  const bookingId = String(formData.get("bookingId") ?? "");
-  const supabase = await createClient();
+  const rawId = formData.get("bookingId");
+  const parsedId = bookingIdSchema.safeParse(
+    typeof rawId === "string" ? rawId : undefined,
+  );
 
-  const { error } = await supabase
+  if (!parsedId.success) {
+    redirect(`/bookings?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? "Invalid booking.")}`);
+  }
+
+  const supabase = await createClient();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const { data, error } = await supabase
     .from("bookings")
     .delete()
-    .eq("id", bookingId)
+    .eq("id", parsedId.data)
     .eq("user_id", user.id)
-    .gt("start_date", new Date().toISOString().slice(0, 10));
+    .gt("start_date", today)
+    .select("id");
 
   if (error) {
     redirect(`/bookings?error=${encodeURIComponent(error.message)}`);
   }
 
+  if (!data?.length) {
+    redirect(
+      `/bookings?error=${encodeURIComponent("This booking could not be cancelled (not found, past stay, or already started).")}`,
+    );
+  }
+
+  revalidatePath("/dashboard");
   revalidatePath("/bookings");
   revalidatePath("/calendar");
   redirect("/bookings?success=Booking%20cancelled");

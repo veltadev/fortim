@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
 import { buttonVariants } from "@/lib/ui/button-variants";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { roomNameFromJoin } from "@/lib/booking/room-label";
 import { formatDate } from "@/lib/date/format";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
@@ -21,9 +22,12 @@ export default async function DashboardPage() {
   return (
     <PageContainer>
       <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link href="/calendar" className={buttonVariants({ variant: "outline" })}>
           View calendar
+        </Link>
+        <Link href="/rooms" className={buttonVariants({ variant: "outline" })}>
+          Browse rooms
         </Link>
         <Link href="/bookings/new" className={buttonVariants({ variant: "outline" })}>
           Book a stay
@@ -45,7 +49,9 @@ export default async function DashboardPage() {
                   <div className="font-medium">
                     {formatDate(item.start_date)} - {formatDate(item.end_date)}
                   </div>
-                  <div className="text-muted-foreground">Room: {item.rooms?.[0]?.name ?? "Unknown room"}</div>
+                  <div className="font-medium text-foreground">
+                    Room · {roomNameFromJoin(item.rooms) ?? "Unknown room"}
+                  </div>
                   <div className="text-muted-foreground">{item.notes || "No notes"}</div>
                 </li>
               ))}

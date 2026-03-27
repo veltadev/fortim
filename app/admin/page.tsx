@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import {
   updateHouseRulesAction,
   updateMemberRoleAction,
 } from "@/lib/admin/actions";
+import { roomNameFromJoin } from "@/lib/booking/room-label";
 import { requireAdmin } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,13 +23,12 @@ export default async function AdminPage({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: property }, { data: rules }, { data: houseRule }, { data: profiles }, { data: rooms }, { data: bookings }] =
+  const [{ data: property }, { data: rules }, { data: houseRule }, { data: profiles }, { data: bookings }] =
     await Promise.all([
       supabase.from("properties").select("id,name").limit(1).single(),
       supabase.from("booking_rules").select("*").limit(1).single(),
       supabase.from("house_rules").select("*").limit(1).single(),
       supabase.from("profiles").select("id,email,full_name,role").order("created_at", { ascending: true }),
-      supabase.from("rooms").select("id,name,sleeps,is_active").order("name", { ascending: true }),
       supabase
         .from("bookings")
         .select("id,start_date,end_date,rooms!bookings_room_id_fkey(name),profiles!bookings_user_id_fkey(full_name,email)")
@@ -80,15 +81,16 @@ export default async function AdminPage({
 
         <section className="rounded-lg border bg-white p-4">
           <h2 className="font-medium">Rooms</h2>
-          <div className="mt-3 space-y-2 text-sm">
-            {(rooms ?? []).map((room) => (
-              <div key={room.id} className="rounded border p-2">
-                <p className="font-medium">{room.name}</p>
-                <p className="text-muted-foreground">
-                  Sleeps: {room.sleeps ?? "N/A"} | Active: {room.is_active ? "Yes" : "No"}
-                </p>
-              </div>
-            ))}
+          <p className="mt-2 text-sm text-muted-foreground">
+            Create rooms, upload photos, and set availability.
+          </p>
+          <div className="mt-3">
+            <Link
+              href="/admin/rooms"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Manage rooms →
+            </Link>
           </div>
         </section>
 
@@ -127,7 +129,7 @@ export default async function AdminPage({
             {(bookings ?? []).map((booking) => (
               <div key={booking.id} className="rounded border p-2">
                 <p className="font-medium">{booking.start_date} - {booking.end_date}</p>
-                <p className="text-muted-foreground">Room: {booking.rooms?.[0]?.name ?? "Unknown room"}</p>
+                <p className="text-muted-foreground">Room: {roomNameFromJoin(booking.rooms) ?? "Unknown room"}</p>
                 <p className="text-muted-foreground">
                   {booking.profiles?.[0]?.full_name || booking.profiles?.[0]?.email || "Unknown member"}
                 </p>

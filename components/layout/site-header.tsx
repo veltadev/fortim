@@ -21,6 +21,9 @@ export async function SiteHeader() {
             <Link className="text-sm text-muted-foreground hover:text-foreground" href="/calendar">
               Calendar
             </Link>
+            <Link className="text-sm text-muted-foreground hover:text-foreground" href="/rooms">
+              Rooms
+            </Link>
             <Link className="text-sm text-muted-foreground hover:text-foreground" href="/bookings">
               My bookings
             </Link>
@@ -28,9 +31,14 @@ export async function SiteHeader() {
               Rules
             </Link>
             {profile.role === "admin" ? (
-              <Link className="text-sm text-muted-foreground hover:text-foreground" href="/admin">
-                Admin
-              </Link>
+              <>
+                <Link className="text-sm text-muted-foreground hover:text-foreground" href="/admin">
+                  Admin
+                </Link>
+                <Link className="text-sm text-muted-foreground hover:text-foreground" href="/admin/rooms">
+                  Rooms (admin)
+                </Link>
+              </>
             ) : null}
             <form action={signOut}>
               <Button type="submit" variant="outline" size="sm">

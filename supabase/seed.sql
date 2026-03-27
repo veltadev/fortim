@@ -14,20 +14,21 @@ property_row as (
   select p.id from public.properties p where p.name = 'Fortim'
   limit 1
 )
-insert into public.rooms (property_id, name, slug, sleeps, is_active)
-select property_row.id, room_name, room_slug, room_sleeps, true
+insert into public.rooms (property_id, name, slug, sleeps, is_active, description)
+select property_row.id, room_name, room_slug, room_sleeps, true, room_desc
 from property_row
 cross join (
   values
-    ('Blue Room', 'blue-room', 2),
-    ('Garden Suite', 'garden-suite', 4),
-    ('Loft Room', 'loft-room', 3)
-) as rooms(room_name, room_slug, room_sleeps)
+    ('Blue Room', 'blue-room', 2, 'Quiet corner room with morning light.'),
+    ('Garden Suite', 'garden-suite', 4, 'Spacious suite near the garden.'),
+    ('Loft Room', 'loft-room', 3, 'Open loft-style bedroom upstairs.')
+) as rooms(room_name, room_slug, room_sleeps, room_desc)
 on conflict (slug) do update
 set property_id = excluded.property_id,
     name = excluded.name,
     sleeps = excluded.sleeps,
-    is_active = excluded.is_active;
+    is_active = excluded.is_active,
+    description = excluded.description;
 
 insert into public.booking_rules (property_id, min_nights, max_nights, turnover_days)
 select p.id, 2, 14, 0

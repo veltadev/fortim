@@ -1,20 +1,20 @@
 # Fortim
 
-Fortim is a shared family vacation house booking app. Family members can sign in, view room availability, and book stays. Bookings are blocked if dates overlap existing bookings or blackout dates.
+Fortim is a shared family vacation house booking app. Family members can sign in, browse rooms, view the calendar, and book stays. Bookings are blocked if dates overlap existing bookings or blackout dates.
 
 ## Stack
 
 - Next.js (App Router) + TypeScript
 - Tailwind CSS + shadcn/ui
-- Supabase (Auth + Postgres + RLS)
+- Supabase (Auth + Postgres + RLS + Storage)
 - Zod validation
 - Vitest + Playwright
 
 ## Supabase folder structure
 
-- `supabase/migrations/` database schema and incremental changes
-- `supabase/seed.sql` idempotent seed data
-- `supabase/config.toml` Supabase CLI project config
+- `supabase/migrations/` — database schema and incremental changes
+- `supabase/seed.sql` — idempotent seed data
+- `supabase/config.toml` — Supabase CLI project config
 
 ## Exact setup path (new developer)
 
@@ -39,6 +39,7 @@ cp .env.example .env.local
 ```
 
 5. Fill `.env.local` with your project values:
+
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`
 
@@ -48,13 +49,14 @@ cp .env.example .env.local
 supabase link --project-ref <your-project-ref>
 ```
 
-7. Push schema migrations from repo to Supabase
+7. Push migrations **and** seed data to your remote Supabase database (one step)
 
 ```bash
 supabase db push --include-seed
 ```
 
 8. Create first admin
+
 - Create a user in Supabase Auth.
 - Promote the user:
 
@@ -70,13 +72,28 @@ where id = '<auth-user-uuid>';
 npm run dev
 ```
 
+## App routes (high level)
+
+- `/rooms` — guest-facing room directory (active rooms only)
+- `/admin/rooms` — admin room CRUD and photo uploads
+- `/calendar`, `/bookings`, `/bookings/new`, `/admin`, `/rules` — existing flows
+
+## Room photos (Supabase Storage)
+
+- Migration `20260327120000_rooms_description_photo_storage.sql` creates:
+  - `rooms.description`, `rooms.photo_url`
+  - Public bucket `room-images` with RLS:
+    - **Anyone** can read objects (public bucket + `SELECT` policy)
+    - **Only admins** (`public.is_admin`) can upload, update, delete
+- Upload paths: `{property_id}/{room_id}.{jpg|png|webp|gif}`
+- Max size enforced in app: **2MB**. Allowed types: **JPEG, PNG, WebP, GIF**.
+
 ## Data model notes
 
-- One property (`Fortim`) for MVP.
-- Multiple independently bookable rooms (`rooms` table).
-- Booking overlap is enforced at DB level per room using exclusion constraints.
-- `blackout_dates` are property-level and block all rooms.
-- Profile row auto-creation is handled by trigger on `auth.users`.
+- One property (`Fortim`) in seed for MVP.
+- Multiple bookable rooms; overlap is enforced per room at the database level.
+- `blackout_dates` are property-wide.
+- `auth.users` → `public.profiles` is synced by trigger (`handle_new_user`).
 
 ## Testing
 
@@ -88,12 +105,32 @@ npm run test:e2e
 ## Troubleshooting
 
 - **Missing env vars**
-  - Ensure `.env.local` exists and includes `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`.
-  - Restart `npm run dev` after editing env vars.
+  - Ensure `.env.local` has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`.
+  - Restart `npm run dev` after changes.
 
+- **No tables / empty app**
+  - Run `supabase db push --include-seed`.
 
+- **User in Auth but no profile**
+  - Backfill:
+
+```sql
+insert into public.profiles (id, email, full_name, role)
+select u.id, coalesce(u.email, ''), coalesce(u.raw_user_meta_data->>'full_name', ''), 'member'
+from auth.users u
+left join public.profiles p on p.id = u.id
+where p.id is null;
+```
+
+- **Invalid UUID when booking**
+  - Book from `/bookings/new` or `/rooms` so `roomId` comes from the database.
+
+- **Room photo upload fails**
+  - Confirm your user is an **admin** in `public.profiles`.
+  - Confirm migration `20260327120000_rooms_description_photo_storage.sql` was applied (bucket + policies).
+  - Check file size (≤ 2MB) and type (JPEG / PNG / WebP / GIF).
 
 ## Manual one-time steps
 
-- Link repo to project once: `supabase link --project-ref <ref>`
-- Create first admin user and set role in `public.profiles`
+- `supabase link --project-ref <ref>`
+- Promote first admin in SQL (see above)

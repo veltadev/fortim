@@ -1,6 +1,7 @@
 import { PageContainer } from "@/components/layout/page-container";
 import { CancelBookingButton } from "@/components/bookings/cancel-booking-button";
-import { formatDate } from "@/lib/date/format";
+import { formatDate, toIsoDateOnly } from "@/lib/date/format";
+import { roomNameFromJoin } from "@/lib/booking/room-label";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,11 +37,15 @@ export default async function MyBookingsPage({
                   <p className="font-medium">
                     {formatDate(booking.start_date)} - {formatDate(booking.end_date)}
                   </p>
-                  <p className="text-sm text-muted-foreground">Room: {booking.rooms?.[0]?.name ?? "Unknown room"}</p>
+                  <p className="text-sm font-medium text-foreground">
+                    Room · {roomNameFromJoin(booking.rooms) ?? "Unknown room"}
+                  </p>
                   <p className="text-sm text-muted-foreground">Guests: {booking.guest_count ?? "N/A"}</p>
                   <p className="text-sm text-muted-foreground">{booking.notes || "No notes"}</p>
                 </div>
-                {booking.start_date > today ? <CancelBookingButton bookingId={booking.id} /> : null}
+                {toIsoDateOnly(booking.start_date) > today ? (
+                  <CancelBookingButton bookingId={booking.id} />
+                ) : null}
               </div>
             </article>
           ))
