@@ -61,7 +61,7 @@ export async function SiteHeader() {
             <Link className="text-sm text-muted-foreground hover:text-foreground" href="/rules">
               Rules
             </Link>
-            {profile.role === "admin" ? (
+            {profile?.role === "admin" ? (
               <>
                 <Link className="text-sm text-muted-foreground hover:text-foreground" href="/admin">
                   Admin
