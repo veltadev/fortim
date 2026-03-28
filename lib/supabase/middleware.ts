@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/supabase/env";
 
+/** Publishable key only — never use the service-role key in proxy/middleware. */
 export async function updateSession(request: NextRequest) {
   const response = NextResponse.next({ request });
 

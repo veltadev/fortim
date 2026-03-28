@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { signInWithEmailPassword } from "@/lib/auth/actions";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
@@ -32,8 +33,11 @@ export default async function LoginPage({
           </Button>
         </form>
 
-        <p className="mt-4 text-xs text-muted-foreground">
-          Need access? Ask an admin to create your account in Supabase Auth and assign your role.
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          Need an account?{" "}
+          <Link href="/request-access" className="font-medium text-primary underline-offset-4 hover:underline">
+            Request access
+          </Link>
         </p>
       </div>
     </PageContainer>

@@ -1,136 +1,86 @@
 # Fortim
 
-Fortim is a shared family vacation house booking app. Family members can sign in, browse rooms, view the calendar, and book stays. Bookings are blocked if dates overlap existing bookings or blackout dates.
+Shared vacation-house booking for family members: sign in, browse rooms, check the calendar, and book stays. Overlaps with existing bookings or blackout dates are blocked in the database.
+
+## Features
+
+- Room directory and per-room booking with calendar view
+- House and booking rules
+- Access requests: visitors ask for an account; admins approve and send Supabase invite emails
+- Invited users set a password, then use normal email/password login
+- Admin: members, rooms (including photo uploads to Supabase Storage), property config, access queue
 
 ## Stack
 
-- Next.js (App Router) + TypeScript
-- Tailwind CSS + shadcn/ui
-- Supabase (Auth + Postgres + RLS + Storage)
-- Zod validation
-- Vitest + Playwright
+- **App:** Next.js (App Router), TypeScript, Tailwind, shadcn/ui, Zod  
+- **Backend:** Supabase (Auth, Postgres, RLS, Storage)  
+- **Tests:** Vitest, Playwright  
 
-## Supabase folder structure
+Supabase code lives under `supabase/` (`migrations/`, `seed.sql`, `config.toml`).
 
-- `supabase/migrations/` — database schema and incremental changes
-- `supabase/seed.sql` — idempotent seed data
-- `supabase/config.toml` — Supabase CLI project config
-
-## Exact setup path (new developer)
-
-1. Install dependencies
+## Local development
 
 ```bash
 npm install
-```
-
-2. Install Supabase CLI (if missing)
-
-```bash
-brew install supabase/tap/supabase
-```
-
-3. Create a Supabase project in the dashboard.
-
-4. Initialize local env file
-
-```bash
 cp .env.example .env.local
+# fill .env.local (see below)
 ```
 
-5. Fill `.env.local` with your project values:
-
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`
-
-6. Link this repo to your Supabase project
+Link the CLI to your project (install the [Supabase CLI](https://supabase.com/docs/guides/cli) if needed), push schema + seed, promote an admin, then run the app:
 
 ```bash
 supabase link --project-ref <your-project-ref>
-```
-
-7. Push migrations **and** seed data to your remote Supabase database (one step)
-
-```bash
 supabase db push --include-seed
-```
-
-8. Create first admin
-
-- Create a user in Supabase Auth.
-- Promote the user:
-
-```sql
-update public.profiles
-set role = 'admin'
-where id = '<auth-user-uuid>';
-```
-
-9. Run the app
-
-```bash
 npm run dev
 ```
 
-## App routes (high level)
+**First admin:** create a user in Supabase Auth, then in SQL:
 
-- `/rooms` — guest-facing room directory (active rooms only)
-- `/admin/rooms` — admin room CRUD and photo uploads
-- `/calendar`, `/bookings`, `/bookings/new`, `/admin`, `/rules` — existing flows
-
-## Room photos (Supabase Storage)
-
-- Migration `20260327120000_rooms_description_photo_storage.sql` creates:
-  - `rooms.description`, `rooms.photo_url`
-  - Public bucket `room-images` with RLS:
-    - **Anyone** can read objects (public bucket + `SELECT` policy)
-    - **Only admins** (`public.is_admin`) can upload, update, delete
-- Upload paths: `{property_id}/{room_id}.{jpg|png|webp|gif}`
-- Max size enforced in app: **2MB**. Allowed types: **JPEG, PNG, WebP, GIF**.
-
-## Data model notes
-
-- One property (`Fortim`) in seed for MVP.
-- Multiple bookable rooms; overlap is enforced per room at the database level.
-- `blackout_dates` are property-wide.
-- `auth.users` → `public.profiles` is synced by trigger (`handle_new_user`).
-
-## Testing
-
-```bash
-npm run test
-npm run test:e2e
+```sql
+update public.profiles set role = 'admin' where id = '<auth-user-uuid>';
 ```
+
+**Tests:** `npm run test` · `npm run test:e2e`
+
+## Environment variables
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` | Yes | Anon / publishable key (not `service_role`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | For invites | **Server-only** — used to call the Auth admin API when an admin approves an access request. Never prefix with `NEXT_PUBLIC_` or use in client/middleware code |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Base URL for invite redirects; otherwise `VERCEL_URL` or `http://localhost:3000` is used |
+
+Restart the dev server after changing env files.
+
+## Supabase setup
+
+1. **Migrations** — `supabase db push` (use `--include-seed` for local/demo data). Schema includes `profiles` synced from `auth.users` (triggers + `sync_my_profile_row` RPC; see migration `20260327150000_profile_auth_sync.sql` if you need to backfill).
+2. **Auth → URL configuration** — Add your app’s **`/auth/set-password`** URL to **Redirect URLs** (e.g. `http://localhost:3000/auth/set-password` and your production origin). Set **Site URL** to the deployed app when live.
+3. **Invite emails** — The invite must send users through Supabase’s confirmation flow so they land on `/auth/set-password` with a valid session (PKCE `code` or hash tokens). If the template drops or rewrites the confirmation link, password setup will fail.
+4. **Email delivery** — Configure SMTP or Supabase’s mail so invite messages are received.
+
+**Storage:** Room images use a public bucket (`room-images`); uploads are admin-only in RLS. App limit: 2MB, JPEG / PNG / WebP / GIF.
+
+## Access request / invite flow
+
+1. User submits **Request access** (`/request-access`).
+2. Admin reviews **Access** (`/admin/access`) and **Approve** (sends invite) or **Reject**.
+3. Approve uses the service-role client only on the server to call `inviteUserByEmail` with a redirect to **`/auth/set-password`**.
+4. User opens the email link, sets a password, then signs in via **`/login`** like everyone else.
+
+Duplicate emails in Auth are handled with a clear error from the app.
+
+## Deployment
+
+- Set the same env vars on the host (e.g. Vercel). Keep **`SUPABASE_SERVICE_ROLE_KEY`** on the server only.
+- Run pending migrations against the production database (CLI, CI, or Supabase dashboard).
+- Add production **`https://<your-domain>/auth/set-password`** to Supabase **Redirect URLs** and align **Site URL**.
 
 ## Troubleshooting
 
-- **Missing env vars**
-  - Ensure `.env.local` has `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`.
-  - Restart `npm run dev` after changes.
-
-- **No tables / empty app**
-  - Run `supabase db push --include-seed`.
-
-- **User in Auth but no profile**
-  - Backfill:
-
-```sql
-insert into public.profiles (id, email, full_name, role)
-select u.id, coalesce(u.email, ''), coalesce(u.raw_user_meta_data->>'full_name', ''), 'member'
-from auth.users u
-left join public.profiles p on p.id = u.id
-where p.id is null;
-```
-
-- **Invalid UUID when booking**
-  - Book from `/bookings/new` or `/rooms` so `roomId` comes from the database.
-
-- **Room photo upload fails**
-  - Confirm your user is an **admin** in `public.profiles`.
-  - Confirm migration `20260327120000_rooms_description_photo_storage.sql` was applied (bucket + policies).
-  - Check file size (≤ 2MB) and type (JPEG / PNG / WebP / GIF).
-
-## Manual one-time steps
-
-- `supabase link --project-ref <ref>`
-- Promote first admin in SQL (see above)
+- **Empty app / missing tables** — Run `supabase db push --include-seed`.
+- **Login fails for everyone** — `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` must be the anon key, not `service_role` (the app rejects the wrong key at startup).
+- **Approve / invite errors** — Service role key set? Redirect URLs include `/auth/set-password`? User already in Auth may need a dashboard reset or a different email.
+- **Auth user without `profiles` row** — Apply profile-sync migrations or run `supabase/scripts/backfill_profiles_from_auth.sql`; a signed-in user can also heal via `sync_my_profile_row` on the next request.
+- **Room photo upload fails** — User must be **admin** in `public.profiles`; check file size and type.

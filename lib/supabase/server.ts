@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { env } from "@/lib/supabase/env";
 
+/** User session + publishable key only (not the service-role client). */
 export async function createClient() {
   const cookieStore = await cookies();
 

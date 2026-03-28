@@ -66,3 +66,16 @@ export type HouseRule = {
   content: string;
   updated_at: string;
 };
+
+export type SignupRequestStatus = "pending" | "approved" | "rejected";
+
+export type SignupRequestRow = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  message: string | null;
+  status: SignupRequestStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+};

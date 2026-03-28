@@ -80,6 +80,21 @@ export default async function AdminPage({
         </section>
 
         <section className="rounded-lg border bg-white p-4">
+          <h2 className="font-medium">Access requests</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Review signup requests, send invite emails, or reject.
+          </p>
+          <div className="mt-3">
+            <Link
+              href="/admin/access"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open access queue →
+            </Link>
+          </div>
+        </section>
+
+        <section className="rounded-lg border bg-white p-4">
           <h2 className="font-medium">Rooms</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Create rooms, upload photos, and set availability.
