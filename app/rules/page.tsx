@@ -1,4 +1,6 @@
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
+import { pt } from "@/lib/i18n/pt";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,21 +15,29 @@ export default async function RulesPage() {
 
   return (
     <PageContainer>
-      <h1 className="text-2xl font-semibold">House and booking rules</h1>
-      <section className="mt-6 rounded-lg border bg-white p-4">
-        <h2 className="font-medium">Booking constraints</h2>
-        <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground space-y-1">
-          <li>Minimum nights: {bookingRule?.min_nights ?? 1}</li>
-          <li>Maximum nights: {bookingRule?.max_nights ?? "No maximum"}</li>
-          <li>Turnover days: {bookingRule?.turnover_days ?? 0}</li>
+      <h1 className="text-2xl font-semibold tracking-tight">{pt.rulesPage.title}</h1>
+
+      <SurfaceCard>
+        <h2 className="text-lg font-medium">{pt.rulesPage.bookingConstraints}</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>
+            {pt.rulesPage.minNights}: {bookingRule?.min_nights ?? 1}
+          </li>
+          <li>
+            {pt.rulesPage.maxNights}: {bookingRule?.max_nights ?? pt.rulesPage.maxNightsNone}
+          </li>
+          <li>
+            {pt.rulesPage.turnoverDays}: {bookingRule?.turnover_days ?? 0}
+          </li>
         </ul>
-      </section>
-      <section className="mt-4 rounded-lg border bg-white p-4">
-        <h2 className="font-medium">House rules</h2>
-        <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-          {houseRule?.content || "No house rules yet."}
+      </SurfaceCard>
+
+      <SurfaceCard>
+        <h2 className="text-lg font-medium">{pt.rulesPage.houseRules}</h2>
+        <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+          {houseRule?.content || pt.rulesPage.noHouseRules}
         </p>
-      </section>
+      </SurfaceCard>
     </PageContainer>
   );
 }

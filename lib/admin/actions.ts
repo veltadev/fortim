@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { pt } from "@/lib/i18n/pt";
 import { requireAdmin } from "@/lib/permissions/checks";
 
 export async function saveBlackoutAction(formData: FormData) {
@@ -24,7 +25,7 @@ export async function saveBlackoutAction(formData: FormData) {
   if (error) redirect(`/admin?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/admin");
   revalidatePath("/calendar");
-  redirect("/admin?success=Blackout%20saved");
+  redirect(`/admin?success=${encodeURIComponent(pt.flash.blackoutSaved)}`);
 }
 
 export async function updateBookingRulesAction(formData: FormData) {
@@ -48,7 +49,7 @@ export async function updateBookingRulesAction(formData: FormData) {
 
   if (error) redirect(`/admin?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/admin");
-  redirect("/admin?success=Booking%20rules%20updated");
+  redirect(`/admin?success=${encodeURIComponent(pt.flash.bookingRulesUpdated)}`);
 }
 
 export async function updateHouseRulesAction(formData: FormData) {
@@ -65,7 +66,7 @@ export async function updateHouseRulesAction(formData: FormData) {
   if (error) redirect(`/admin?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/admin");
   revalidatePath("/rules");
-  redirect("/admin?success=House%20rules%20updated");
+  redirect(`/admin?success=${encodeURIComponent(pt.flash.houseRulesUpdated)}`);
 }
 
 export async function updateMemberRoleAction(formData: FormData) {
@@ -78,5 +79,5 @@ export async function updateMemberRoleAction(formData: FormData) {
 
   if (error) redirect(`/admin?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/admin");
-  redirect("/admin?success=Member%20role%20updated");
+  redirect(`/admin?success=${encodeURIComponent(pt.flash.memberRoleUpdated)}`);
 }

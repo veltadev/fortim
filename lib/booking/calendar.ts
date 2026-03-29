@@ -1,5 +1,6 @@
 import { eachDayOfInterval, endOfMonth, format, startOfMonth } from "date-fns";
 import { hasDateOverlap } from "@/lib/booking/overlap";
+import { pt } from "@/lib/i18n/pt";
 
 export type CalendarBlock = {
   start_date: string;
@@ -19,5 +20,7 @@ export function getDateBlockReason(date: string, blocks: CalendarBlock[]) {
   );
 
   if (!hit) return null;
-  return hit.type === "blackout" ? `Blackout: ${hit.label}` : `Booked: ${hit.label}`;
+  return hit.type === "blackout"
+    ? pt.calendarBlockReason.blackout(hit.label)
+    : pt.calendarBlockReason.booked(hit.label);
 }

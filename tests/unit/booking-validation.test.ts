@@ -28,7 +28,7 @@ describe("validateRuleConstraints", () => {
       minNights: 2,
       maxNights: 10,
     });
-    expect(minError).toContain("at least 2");
+    expect(minError).toContain("pelo menos 2");
 
     const maxError = validateRuleConstraints({
       startDate: "2026-07-10",
@@ -36,7 +36,7 @@ describe("validateRuleConstraints", () => {
       minNights: 1,
       maxNights: 7,
     });
-    expect(maxError).toContain("maximum of 7");
+    expect(maxError).toContain("no máximo 7");
   });
 });
 

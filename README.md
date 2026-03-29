@@ -7,7 +7,8 @@ Shared vacation-house booking for family members: sign in, browse rooms, check t
 - Room directory and per-room booking with calendar view
 - House and booking rules
 - Access requests: visitors ask for an account; admins approve and send Supabase invite emails
-- Invited users set a password, then use normal email/password login
+- Invited users set a password (`/auth/set-password`); password reset uses `/auth/forgot-password` and `/auth/reset-password`
+- Normal email/password login with optional “forgot password” flow
 - Admin: members, rooms (including photo uploads to Supabase Storage), property config, access queue
 
 ## Stack
@@ -56,9 +57,15 @@ Restart the dev server after changing env files.
 ## Supabase setup
 
 1. **Migrations** — `supabase db push` (use `--include-seed` for local/demo data). Schema includes `profiles` synced from `auth.users` (triggers + `sync_my_profile_row` RPC; see migration `20260327150000_profile_auth_sync.sql` if you need to backfill).
-2. **Auth → URL configuration** — Add your app’s **`/auth/set-password`** URL to **Redirect URLs** (e.g. `http://localhost:3000/auth/set-password` and your production origin). Set **Site URL** to the deployed app when live.
-3. **Invite emails** — The invite must send users through Supabase’s confirmation flow so they land on `/auth/set-password` with a valid session (PKCE `code` or hash tokens). If the template drops or rewrites the confirmation link, password setup will fail.
-4. **Email delivery** — Configure SMTP or Supabase’s mail so invite messages are received.
+2. **Auth → URL configuration** — Under **Redirect URLs**, add **both** callback paths (dev + production), for example:
+   - `http://localhost:3000/auth/set-password`
+   - `http://localhost:3000/auth/reset-password`
+   - `https://<your-domain>/auth/set-password`
+   - `https://<your-domain>/auth/reset-password`  
+   Invites use `redirectTo` → `/auth/set-password`; `resetPasswordForEmail` uses `/auth/reset-password`. Set **Site URL** to the deployed app when live.
+3. **Invite emails** — The invite must send users through Supabase’s confirmation flow so they land on `/auth/set-password` with a valid session (PKCE `?code=` or hash tokens). If the template drops or rewrites the confirmation link, password setup will fail.
+4. **Password reset emails** — Must redirect to `/auth/reset-password` (same PKCE/hash handling as set-password). The app calls `resetPasswordForEmail` with `redirectTo: ${siteUrl}/auth/reset-password`.
+5. **Email delivery** — Configure SMTP or Supabase’s mail so invite and reset messages are received.
 
 **Storage:** Room images use a public bucket (`room-images`); uploads are admin-only in RLS. App limit: 2MB, JPEG / PNG / WebP / GIF.
 
@@ -75,7 +82,7 @@ Duplicate emails in Auth are handled with a clear error from the app.
 
 - Set the same env vars on the host (e.g. Vercel). Keep **`SUPABASE_SERVICE_ROLE_KEY`** on the server only.
 - Run pending migrations against the production database (CLI, CI, or Supabase dashboard).
-- Add production **`https://<your-domain>/auth/set-password`** to Supabase **Redirect URLs** and align **Site URL**.
+- Add production **`https://<your-domain>/auth/set-password`** and **`https://<your-domain>/auth/reset-password`** to Supabase **Redirect URLs** and align **Site URL**.
 
 ## Troubleshooting
 

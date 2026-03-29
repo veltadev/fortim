@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,8 @@ import {
   updateMemberRoleAction,
 } from "@/lib/admin/actions";
 import { roomNameFromJoin } from "@/lib/booking/room-label";
+import { EmptyState } from "@/components/layout/empty-state";
+import { pt } from "@/lib/i18n/pt";
 import { requireAdmin } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,122 +39,152 @@ export default async function AdminPage({
     ]);
 
   if (!property) {
-    return <PageContainer><p>No property found. Seed the database first.</p></PageContainer>;
+    return (
+      <PageContainer>
+        <EmptyState title={pt.adminPage.noProperty} />
+      </PageContainer>
+    );
   }
 
   return (
     <PageContainer>
-      <h1 className="text-2xl font-semibold">Admin</h1>
-      {params.success ? <p className="mt-2 text-sm text-emerald-600">{params.success}</p> : null}
-      {params.error ? <p className="mt-2 text-sm text-rose-600">{params.error}</p> : null}
+      <h1 className="text-2xl font-semibold tracking-tight">{pt.adminPage.title}</h1>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border bg-white p-4">
-          <h2 className="font-medium">Create blackout date</h2>
-          <form action={saveBlackoutAction} className="mt-3 space-y-3">
+      {params.success ? <p className="text-sm text-emerald-700">{params.success}</p> : null}
+      {params.error ? <p className="text-xs text-destructive">{params.error}</p> : null}
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+        <SurfaceCard>
+          <h2 className="text-lg font-medium">{pt.adminPage.blackoutTitle}</h2>
+          <form action={saveBlackoutAction} className="mt-4 space-y-4">
             <input type="hidden" name="propertyId" value={property.id} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Input type="date" name="startDate" required />
-              <Input type="date" name="endDate" required />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>{pt.adminPage.blackoutStartDate}</Label>
+                <Input type="date" name="startDate" required />
+              </div>
+              <div className="space-y-2">
+                <Label>{pt.adminPage.blackoutEndDate}</Label>
+                <Input type="date" name="endDate" required />
+              </div>
             </div>
-            <Input name="reason" placeholder="Reason (optional)" />
-            <Button type="submit">Save blackout</Button>
+            <div className="space-y-2">
+              <Input name="reason" placeholder={pt.adminPage.reasonPlaceholder} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit">{pt.adminPage.blackoutSave}</Button>
+            </div>
           </form>
-        </section>
+        </SurfaceCard>
 
-        <section className="rounded-lg border bg-white p-4">
-          <h2 className="font-medium">Booking rules</h2>
-          <form action={updateBookingRulesAction} className="mt-3 space-y-3">
+        <SurfaceCard>
+          <h2 className="text-lg font-medium">{pt.adminPage.bookingRulesTitle}</h2>
+          <form action={updateBookingRulesAction} className="mt-4 space-y-4">
             <input type="hidden" name="propertyId" value={property.id} />
-            <div>
-              <Label>Min nights</Label>
+            <div className="space-y-2">
+              <Label>{pt.adminPage.minNights}</Label>
               <Input type="number" name="minNights" min={1} defaultValue={rules?.min_nights ?? 1} />
             </div>
-            <div>
-              <Label>Max nights (optional)</Label>
+            <div className="space-y-2">
+              <Label>{pt.adminPage.maxNights}</Label>
               <Input type="number" name="maxNights" min={1} defaultValue={rules?.max_nights ?? ""} />
             </div>
-            <div>
-              <Label>Turnover days</Label>
+            <div className="space-y-2">
+              <Label>{pt.adminPage.turnoverDays}</Label>
               <Input type="number" name="turnoverDays" min={0} defaultValue={rules?.turnover_days ?? 0} />
             </div>
-            <Button type="submit">Update rules</Button>
+            <Button type="submit">{pt.adminPage.updateRules}</Button>
           </form>
-        </section>
+        </SurfaceCard>
 
-        <section className="rounded-lg border bg-white p-4">
-          <h2 className="font-medium">Access requests</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Review signup requests, send invite emails, or reject.
-          </p>
-          <div className="mt-3">
+        <SurfaceCard>
+          <h2 className="text-lg font-medium">{pt.adminPage.accessRequestsTitle}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{pt.adminPage.accessRequestsHint}</p>
+          <div className="mt-4">
             <Link
               href="/admin/access"
               className="text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
-              Open access queue →
+              {pt.adminPage.openAccessQueue}
             </Link>
           </div>
-        </section>
+        </SurfaceCard>
 
-        <section className="rounded-lg border bg-white p-4">
-          <h2 className="font-medium">Rooms</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Create rooms, upload photos, and set availability.
-          </p>
-          <div className="mt-3">
+        <SurfaceCard>
+          <h2 className="text-lg font-medium">{pt.adminPage.roomsTitle}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{pt.adminPage.roomsHint}</p>
+          <div className="mt-4">
             <Link
               href="/admin/rooms"
               className="text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
-              Manage rooms →
+              {pt.adminPage.manageRooms}
             </Link>
           </div>
-        </section>
+        </SurfaceCard>
 
-        <section className="rounded-lg border bg-white p-4 lg:col-span-2">
-          <h2 className="font-medium">House rules content</h2>
-          <form action={updateHouseRulesAction} className="mt-3 space-y-3">
+        <SurfaceCard className="lg:col-span-2">
+          <h2 className="text-lg font-medium">{pt.adminPage.houseRulesContent}</h2>
+          <form action={updateHouseRulesAction} className="mt-4 space-y-4">
             <input type="hidden" name="propertyId" value={property.id} />
-            <Textarea name="content" rows={8} defaultValue={houseRule?.content ?? ""} />
-            <Button type="submit">Save house rules</Button>
+            <Textarea name="content" rows={8} defaultValue={houseRule?.content ?? ""} className="min-h-[200px]" />
+            <Button type="submit">{pt.adminPage.saveHouseRules}</Button>
           </form>
-        </section>
+        </SurfaceCard>
 
-        <section className="rounded-lg border bg-white p-4">
-          <h2 className="font-medium">Members and roles</h2>
-          <div className="mt-3 space-y-3">
+        <SurfaceCard>
+          <h2 className="text-lg font-medium">{pt.adminPage.membersTitle}</h2>
+          <div className="mt-4 space-y-3">
             {(profiles ?? []).map((profile) => (
-              <form key={profile.id} action={updateMemberRoleAction} className="flex items-center justify-between gap-2 border rounded p-2">
-                <div className="text-sm">
-                  <p className="font-medium">{profile.full_name || profile.email}</p>
+              <form
+                key={profile.id}
+                action={updateMemberRoleAction}
+                className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/10 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium text-foreground">{profile.full_name || profile.email}</p>
                   <p className="text-muted-foreground">{profile.email}</p>
                 </div>
                 <input type="hidden" name="userId" value={profile.id} />
-                <select name="role" defaultValue={profile.role} className="rounded border px-2 py-1 text-sm">
-                  <option value="member">member</option>
-                  <option value="admin">admin</option>
-                </select>
-                <Button size="sm" type="submit">Save</Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    name="role"
+                    defaultValue={profile.role}
+                    className="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
+                  >
+                    <option value="member">{pt.adminPage.roleMember}</option>
+                    <option value="admin">{pt.adminPage.roleAdmin}</option>
+                  </select>
+                  <Button size="sm" type="submit">
+                    {pt.adminPage.save}
+                  </Button>
+                </div>
               </form>
             ))}
           </div>
-        </section>
+        </SurfaceCard>
 
-        <section className="rounded-lg border bg-white p-4">
-          <h2 className="font-medium">All bookings</h2>
-          <div className="mt-3 space-y-2 text-sm">
+        <SurfaceCard className="lg:col-span-2">
+          <h2 className="text-lg font-medium">{pt.adminPage.allBookings}</h2>
+          <div className="mt-4 space-y-2 text-sm">
             {(bookings ?? []).map((booking) => (
-              <div key={booking.id} className="rounded border p-2">
-                <p className="font-medium">{booking.start_date} - {booking.end_date}</p>
-                <p className="text-muted-foreground">Room: {roomNameFromJoin(booking.rooms) ?? "Unknown room"}</p>
+              <div
+                key={booking.id}
+                className="rounded-xl border border-border/60 bg-muted/10 px-3 py-3"
+              >
+                <p className="font-medium text-foreground">
+                  {booking.start_date} — {booking.end_date}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {pt.dashboard.room}: {roomNameFromJoin(booking.rooms) ?? pt.bookingsPage.unknownRoom}
+                </p>
                 <p className="text-muted-foreground">
-                  {booking.profiles?.[0]?.full_name || booking.profiles?.[0]?.email || "Unknown member"}
+                  {booking.profiles?.[0]?.full_name || booking.profiles?.[0]?.email || pt.adminPage.unknownMember}
                 </p>
               </div>
             ))}
           </div>
-        </section>
+        </SurfaceCard>
       </div>
     </PageContainer>
   );

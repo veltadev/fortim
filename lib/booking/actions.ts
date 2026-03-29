@@ -9,6 +9,7 @@ import {
   violatesTurnoverDays,
 } from "@/lib/validations/booking";
 import { createClient } from "@/lib/supabase/server";
+import { pt } from "@/lib/i18n/pt";
 import { requireUser } from "@/lib/permissions/checks";
 
 export async function createBookingAction(formData: FormData) {
@@ -42,7 +43,7 @@ export async function createBookingAction(formData: FormData) {
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
     const field = firstIssue?.path?.[0] ? String(firstIssue.path[0]) : "booking";
-    const message = `${field}: ${firstIssue?.message ?? "Invalid booking details."}`;
+    const message = `${field}: ${firstIssue?.message ?? pt.errors.invalidBookingDetails}`;
     console.error("[booking.create] zod validation failed", {
       issues: parsed.error.issues,
       rawRoomId,
@@ -70,7 +71,7 @@ export async function createBookingAction(formData: FormData) {
     .single();
 
   if (!room || !room.is_active) {
-    redirect("/bookings/new?error=Please%20select%20an%20active%20room.");
+    redirect(`/bookings/new?error=${encodeURIComponent(pt.booking.selectActiveRoom)}`);
   }
 
   const propertyId = room.property_id;
@@ -109,9 +110,7 @@ export async function createBookingAction(formData: FormData) {
       })
     ) {
       redirect(
-        `/bookings/new?error=${encodeURIComponent(
-          `This stay violates ${rule.turnover_days} turnover day(s).`,
-        )}`,
+        `/bookings/new?error=${encodeURIComponent(pt.booking.turnoverViolation(rule.turnover_days))}`,
       );
     }
   }
@@ -125,7 +124,7 @@ export async function createBookingAction(formData: FormData) {
     .limit(1);
 
   if (blockedByBlackout && blockedByBlackout.length > 0) {
-    redirect("/bookings/new?error=Selected%20dates%20overlap%20a%20blackout%20period.");
+    redirect(`/bookings/new?error=${encodeURIComponent(pt.booking.blackoutOverlap)}`);
   }
 
   const bookingInsertPayload = {
@@ -150,12 +149,10 @@ export async function createBookingAction(formData: FormData) {
       payload: bookingInsertPayload,
     });
     if (error.message.toLowerCase().includes("invalid input syntax for type uuid")) {
-      redirect(
-        "/bookings/new?error=Booking%20failed%3A%20an%20invalid%20ID%20was%20submitted%20(property%2C%20room%2C%20or%20user).",
-      );
+      redirect(`/bookings/new?error=${encodeURIComponent(pt.booking.uuidSubmitError)}`);
     }
     if (error.message.includes("no_overlapping_bookings")) {
-      redirect("/bookings/new?error=These%20dates%20are%20already%20booked.");
+      redirect(`/bookings/new?error=${encodeURIComponent(pt.booking.overlapBooked)}`);
     }
     redirect(`/bookings/new?error=${encodeURIComponent(error.message)}`);
   }
@@ -163,10 +160,10 @@ export async function createBookingAction(formData: FormData) {
   revalidatePath("/dashboard");
   revalidatePath("/calendar");
   revalidatePath("/bookings");
-  redirect("/bookings?success=Booking%20created");
+  redirect(`/bookings?success=${encodeURIComponent(pt.flash.bookingCreated)}`);
 }
 
-const bookingIdSchema = z.string().uuid("Invalid booking.");
+const bookingIdSchema = z.string().uuid(pt.errors.invalidBooking);
 
 export async function cancelBookingAction(formData: FormData) {
   const user = await requireUser();
@@ -176,7 +173,7 @@ export async function cancelBookingAction(formData: FormData) {
   );
 
   if (!parsedId.success) {
-    redirect(`/bookings?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? "Invalid booking.")}`);
+    redirect(`/bookings?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? pt.errors.invalidBooking)}`);
   }
 
   const supabase = await createClient();
@@ -195,13 +192,11 @@ export async function cancelBookingAction(formData: FormData) {
   }
 
   if (!data?.length) {
-    redirect(
-      `/bookings?error=${encodeURIComponent("This booking could not be cancelled (not found, past stay, or already started).")}`,
-    );
+    redirect(`/bookings?error=${encodeURIComponent(pt.errors.bookingCancelFailed)}`);
   }
 
   revalidatePath("/dashboard");
   revalidatePath("/bookings");
   revalidatePath("/calendar");
-  redirect("/bookings?success=Booking%20cancelled");
+  redirect(`/bookings?success=${encodeURIComponent(pt.flash.bookingCancelled)}`);
 }

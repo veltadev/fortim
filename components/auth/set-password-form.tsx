@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { pt } from "@/lib/i18n/pt";
 import { setPasswordFormSchema } from "@/lib/validations/set-password";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -266,22 +267,22 @@ export function SetPasswordForm() {
   if (phase === "checking") {
     return (
       <p className="text-sm text-muted-foreground" role="status">
-        Checking your invite link…
+        {pt.setPassword.checking}
       </p>
     );
   }
 
   if (phase === "url_error") {
     return (
-      <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-        <p className="font-medium">This link is invalid or expired.</p>
-        {urlErrorDetail ? <p className="mt-2 text-rose-800">{urlErrorDetail}</p> : null}
-        <p className="mt-3 text-rose-800">
-          Ask an admin for a new invite, or{" "}
-          <Link href="/login" className="font-medium underline">
-            sign in
+      <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
+        <p className="font-medium text-destructive">{pt.setPassword.invalidLinkTitle}</p>
+        {urlErrorDetail ? <p className="mt-2 text-muted-foreground">{urlErrorDetail}</p> : null}
+        <p className="mt-3 text-muted-foreground">
+          {pt.setPassword.invalidLinkHelp}{" "}
+          <Link href="/login" className="font-medium text-primary underline underline-offset-4">
+            {pt.setPassword.signInLink}
           </Link>{" "}
-          if you already finished setup.
+          {pt.setPassword.invalidLinkRest}
         </p>
       </div>
     );
@@ -289,14 +290,12 @@ export function SetPasswordForm() {
 
   if (phase === "invalid") {
     return (
-      <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-medium">No active session from your invite.</p>
-        <p className="mt-2">
-          Open the link from your email again. If it keeps failing, ask an admin to resend the invite.
-        </p>
+      <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4 text-sm">
+        <p className="font-medium text-foreground">{pt.setPassword.noSessionTitle}</p>
+        <p className="mt-2 text-muted-foreground">{pt.setPassword.noSessionBody}</p>
         <p className="mt-3">
-          <Link href="/login" className="font-medium text-amber-950 underline">
-            Go to sign in
+          <Link href="/login" className="font-medium text-primary underline underline-offset-4">
+            {pt.setPassword.goToSignIn}
           </Link>
         </p>
       </div>
@@ -306,7 +305,7 @@ export function SetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="password">New password</Label>
+        <Label htmlFor="password">{pt.setPassword.newPassword}</Label>
         <Input
           id="password"
           name="password"
@@ -317,10 +316,10 @@ export function SetPasswordForm() {
           required
           minLength={8}
         />
-        {fieldErrors.password ? <p className="text-sm text-rose-600">{fieldErrors.password}</p> : null}
+        {fieldErrors.password ? <p className="text-xs text-destructive">{fieldErrors.password}</p> : null}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="confirmPassword">Confirm password</Label>
+        <Label htmlFor="confirmPassword">{pt.setPassword.confirmPassword}</Label>
         <Input
           id="confirmPassword"
           name="confirmPassword"
@@ -332,12 +331,12 @@ export function SetPasswordForm() {
           minLength={8}
         />
         {fieldErrors.confirmPassword ? (
-          <p className="text-sm text-rose-600">{fieldErrors.confirmPassword}</p>
+          <p className="text-xs text-destructive">{fieldErrors.confirmPassword}</p>
         ) : null}
       </div>
-      {submitError ? <p className="text-sm text-rose-600">{submitError}</p> : null}
+      {submitError ? <p className="text-xs text-destructive">{submitError}</p> : null}
       <Button type="submit" className="w-full" disabled={submitting}>
-        {submitting ? "Saving…" : "Save password & continue"}
+        {submitting ? pt.setPassword.saving : pt.setPassword.submit}
       </Button>
     </form>
   );

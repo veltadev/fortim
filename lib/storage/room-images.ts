@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { pt } from "@/lib/i18n/pt";
 
 export const ROOM_IMAGES_BUCKET = "room-images";
 export const ROOM_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
@@ -8,10 +9,10 @@ const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/gi
 export function validateRoomImageFile(file: File): string | null {
   if (!file || file.size === 0) return null;
   if (file.size > ROOM_IMAGE_MAX_BYTES) {
-    return "Photo must be 2MB or smaller.";
+    return pt.photos.tooLarge;
   }
   if (!ALLOWED_MIME.has(file.type)) {
-    return "Photo must be JPEG, PNG, WebP, or GIF.";
+    return pt.photos.invalidType;
   }
   return null;
 }

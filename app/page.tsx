@@ -1,22 +1,21 @@
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
 import { buttonVariants } from "@/lib/ui/button-variants";
+import { pt } from "@/lib/i18n/pt";
 
 export default function HomePage() {
   return (
     <PageContainer>
-      <section className="rounded-2xl border bg-white p-8 shadow-sm">
-        <h1 className="text-3xl font-semibold">Welcome to Fortim</h1>
-        <p className="mt-4 max-w-2xl text-muted-foreground">
-          Fortim helps family members coordinate stays at the shared vacation home with one
-          clear calendar, simple booking, and admin controls for blackout dates and rules.
-        </p>
-        <div className="mt-6">
+      <SurfaceCard className="max-w-2xl">
+        <h1 className="text-2xl font-semibold tracking-tight">{pt.home.title}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{pt.home.subtitle}</p>
+        <div className="mt-8">
           <Link href="/login" className={buttonVariants()}>
-            Sign in
+            {pt.home.signIn}
           </Link>
         </div>
-      </section>
+      </SurfaceCard>
     </PageContainer>
   );
 }

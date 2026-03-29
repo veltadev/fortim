@@ -1,16 +1,16 @@
 import { SetPasswordForm } from "@/components/auth/set-password-form";
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
+import { pt } from "@/lib/i18n/pt";
 
 export default function SetPasswordPage() {
   return (
     <PageContainer>
-      <div className="mx-auto max-w-md rounded-xl border bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold">Set your password</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Choose a password for your account. You will use it to sign in from now on.
-        </p>
+      <SurfaceCard className="mx-auto max-w-md">
+        <h1 className="text-2xl font-semibold tracking-tight">{pt.setPassword.pageTitle}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{pt.setPassword.pageSubtitle}</p>
         <SetPasswordForm />
-      </div>
+      </SurfaceCard>
     </PageContainer>
   );
 }

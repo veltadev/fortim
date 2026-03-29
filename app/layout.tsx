@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/site-header";
+import { pt } from "@/lib/i18n/pt";
 
 export const metadata: Metadata = {
-  title: "Fortim",
-  description: "Family vacation house booking",
+  title: pt.meta.title,
+  description: pt.meta.description,
 };
 
 export default function RootLayout({
@@ -13,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
+    <html lang="pt-BR">
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <SiteHeader />
         {children}
       </body>

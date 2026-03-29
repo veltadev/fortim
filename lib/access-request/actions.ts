@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { pt } from "@/lib/i18n/pt";
 import { accessRequestSchema } from "@/lib/validations/access-request";
 
 export async function submitAccessRequestAction(formData: FormData) {
@@ -13,7 +14,7 @@ export async function submitAccessRequestAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? "Invalid request.";
+    const msg = parsed.error.issues[0]?.message ?? pt.errors.invalidRequest;
     redirect(`/request-access?error=${encodeURIComponent(msg)}`);
   }
 

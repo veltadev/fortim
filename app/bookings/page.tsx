@@ -1,7 +1,10 @@
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
+import { EmptyState } from "@/components/layout/empty-state";
 import { CancelBookingButton } from "@/components/bookings/cancel-booking-button";
 import { formatDate, toIsoDateOnly } from "@/lib/date/format";
 import { roomNameFromJoin } from "@/lib/booking/room-label";
+import { pt } from "@/lib/i18n/pt";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,33 +27,54 @@ export default async function MyBookingsPage({
 
   return (
     <PageContainer>
-      <h1 className="text-2xl font-semibold">My bookings</h1>
-      {params.success ? <p className="mt-2 text-sm text-emerald-600">{params.success}</p> : null}
-      {params.error ? <p className="mt-2 text-sm text-rose-600">{params.error}</p> : null}
+      <h1 className="text-2xl font-semibold tracking-tight">{pt.bookingsPage.title}</h1>
 
-      <div className="mt-6 space-y-3">
+      {params.success ? (
+        <p className="text-sm text-emerald-700">{params.success}</p>
+      ) : null}
+      {params.error ? <p className="text-xs text-destructive">{params.error}</p> : null}
+
+      <div className="space-y-4">
         {bookings && bookings.length > 0 ? (
-          bookings.map((booking) => (
-            <article key={booking.id} className="rounded-lg border bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-medium">
-                    {formatDate(booking.start_date)} - {formatDate(booking.end_date)}
+          bookings.map((booking) => {
+            const isFuture = toIsoDateOnly(booking.start_date) > today;
+            return (
+              <SurfaceCard key={booking.id} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium text-foreground">
+                      {formatDate(booking.start_date)} — {formatDate(booking.end_date)}
+                    </p>
+                    <span
+                      className={
+                        isFuture
+                          ? "rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                          : "rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                      }
+                    >
+                      {isFuture ? pt.bookingsPage.statusUpcoming : pt.bookingsPage.statusPast}
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {pt.dashboard.room} · {roomNameFromJoin(booking.rooms) ?? pt.bookingsPage.unknownRoom}
                   </p>
-                  <p className="text-sm font-medium text-foreground">
-                    Room · {roomNameFromJoin(booking.rooms) ?? "Unknown room"}
+                  <p className="text-sm text-muted-foreground">
+                    {booking.guest_count != null ? pt.bookingsPage.guests(booking.guest_count) : pt.bookingsPage.guestsNA}
                   </p>
-                  <p className="text-sm text-muted-foreground">Guests: {booking.guest_count ?? "N/A"}</p>
-                  <p className="text-sm text-muted-foreground">{booking.notes || "No notes"}</p>
+                  <p className="border-t border-border/60 pt-2 text-sm text-muted-foreground">
+                    {booking.notes || pt.bookingsPage.noNotes}
+                  </p>
                 </div>
-                {toIsoDateOnly(booking.start_date) > today ? (
-                  <CancelBookingButton bookingId={booking.id} />
+                {isFuture ? (
+                  <div className="shrink-0">
+                    <CancelBookingButton bookingId={booking.id} />
+                  </div>
                 ) : null}
-              </div>
-            </article>
-          ))
+              </SurfaceCard>
+            );
+          })
         ) : (
-          <p className="text-sm text-muted-foreground">No bookings yet.</p>
+          <EmptyState title={pt.bookingsPage.noBookings} />
         )}
       </div>
     </PageContainer>

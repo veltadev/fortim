@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { nightsBetween } from "@/lib/booking/overlap";
+import { pt } from "@/lib/i18n/pt";
 
 export const bookingSchema = z
   .object({
-    roomId: z.string().uuid("Room ID must be a valid UUID."),
+    roomId: z.string().uuid(pt.validations.roomIdUuid),
     startDate: z.iso.date(),
     endDate: z.iso.date(),
     notes: z.string().trim().max(1000).optional(),
@@ -13,7 +14,7 @@ export const bookingSchema = z
   })
   .refine((value) => value.endDate > value.startDate, {
     path: ["endDate"],
-    message: "Checkout date must be after check-in date.",
+    message: pt.validations.checkoutAfterCheckin,
   });
 
 export type BookingInput = z.infer<typeof bookingSchema>;
@@ -27,11 +28,11 @@ export function validateRuleConstraints(input: {
   const nights = nightsBetween(input.startDate, input.endDate);
 
   if (nights < input.minNights) {
-    return `This room requires at least ${input.minNights} night(s).`;
+    return pt.bookingRulesValidation.minNights(input.minNights);
   }
 
   if (input.maxNights !== null && nights > input.maxNights) {
-    return `This room allows a maximum of ${input.maxNights} night(s).`;
+    return pt.bookingRulesValidation.maxNights(input.maxNights);
   }
 
   return null;

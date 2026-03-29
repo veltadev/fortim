@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/permissions/checks";
 import { adminCreateRoomSchema, adminUpdateRoomSchema } from "@/lib/validations/room";
+import { pt } from "@/lib/i18n/pt";
 import { uploadRoomPhoto, validateRoomImageFile } from "@/lib/storage/room-images";
 
 function roomErrorRedirect(message: string): never {
@@ -26,7 +27,7 @@ export async function createRoomAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? "Invalid room data.";
+    const msg = parsed.error.issues[0]?.message ?? pt.errors.invalidRoomData;
     roomErrorRedirect(msg);
   }
 
@@ -48,9 +49,9 @@ export async function createRoomAction(formData: FormData) {
 
   if (insertError || !inserted) {
     if (insertError?.code === "23505") {
-      roomErrorRedirect("A room with this slug already exists. Choose a different slug.");
+      roomErrorRedirect(pt.errors.slugExists);
     }
-    roomErrorRedirect(insertError?.message ?? "Could not create room.");
+    roomErrorRedirect(insertError?.message ?? pt.errors.couldNotCreateRoom);
   }
 
   if (photo instanceof File && photo.size > 0) {
@@ -72,7 +73,7 @@ export async function createRoomAction(formData: FormData) {
   revalidatePath("/rooms");
   revalidatePath("/calendar");
   revalidatePath("/bookings/new");
-  redirect("/admin/rooms?success=Room%20created");
+  redirect(`/admin/rooms?success=${encodeURIComponent(pt.flash.roomCreated)}`);
 }
 
 export async function updateRoomAction(formData: FormData) {
@@ -90,7 +91,7 @@ export async function updateRoomAction(formData: FormData) {
   });
 
   if (!parsed.success) {
-    const msg = parsed.error.issues[0]?.message ?? "Invalid room data.";
+    const msg = parsed.error.issues[0]?.message ?? pt.errors.invalidRoomData;
     roomErrorRedirect(msg);
   }
 
@@ -104,7 +105,7 @@ export async function updateRoomAction(formData: FormData) {
     .eq("id", input.roomId)
     .single();
 
-  if (roomErr || !roomRow) roomErrorRedirect("Room not found.");
+  if (roomErr || !roomRow) roomErrorRedirect(pt.errors.roomNotFound);
 
   const { error: updateError } = await supabase
     .from("rooms")
@@ -120,7 +121,7 @@ export async function updateRoomAction(formData: FormData) {
 
   if (updateError) {
     if (updateError.code === "23505") {
-      roomErrorRedirect("A room with this slug already exists.");
+      roomErrorRedirect(pt.errors.slugExistsShort);
     }
     roomErrorRedirect(updateError.message);
   }
@@ -138,5 +139,5 @@ export async function updateRoomAction(formData: FormData) {
   revalidatePath("/rooms");
   revalidatePath("/calendar");
   revalidatePath("/bookings/new");
-  redirect("/admin/rooms?success=Room%20updated");
+  redirect(`/admin/rooms?success=${encodeURIComponent(pt.flash.roomUpdated)}`);
 }

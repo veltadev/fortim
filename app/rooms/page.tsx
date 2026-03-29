@@ -1,5 +1,7 @@
 import { PageContainer } from "@/components/layout/page-container";
+import { EmptyState } from "@/components/layout/empty-state";
 import { RoomCard } from "@/components/rooms/room-card";
+import { pt } from "@/lib/i18n/pt";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,7 +14,7 @@ export default async function RoomsPage() {
   if (!property) {
     return (
       <PageContainer>
-        <p className="text-muted-foreground">No property configured. Run Supabase migrations and seed.</p>
+        <EmptyState title={pt.roomsPage.noProperty} />
       </PageContainer>
     );
   }
@@ -26,17 +28,15 @@ export default async function RoomsPage() {
 
   return (
     <PageContainer>
-      <h1 className="text-2xl font-semibold">Rooms</h1>
-      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        Browse guest rooms at {property.name}. Pick a room to start a booking.
-      </p>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{pt.roomsPage.title}</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{pt.roomsPage.browseSubtitle(property.name)}</p>
+      </div>
 
       {!rooms || rooms.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">
-          No active rooms are available yet. Ask an admin to add rooms.
-        </p>
+        <EmptyState title={pt.roomsPage.noRooms} />
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rooms.map((r) => (
             <RoomCard
               key={r.id}

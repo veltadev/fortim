@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
+import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createRoomAction, updateRoomAction } from "@/lib/admin/room-actions";
+import { pt } from "@/lib/i18n/pt";
 import { requireAdmin } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +24,7 @@ export default async function AdminRoomsPage({
   if (!property) {
     return (
       <PageContainer>
-        <p>No property found. Run seed first.</p>
+        <EmptyState title={pt.adminRoomsPage.noProperty} />
       </PageContainer>
     );
   }
@@ -35,72 +38,77 @@ export default async function AdminRoomsPage({
   return (
     <PageContainer>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold">Manage rooms</h1>
-        <Link href="/admin" className="text-sm text-muted-foreground hover:text-foreground">
-          Back to admin
+        <h1 className="text-2xl font-semibold tracking-tight">{pt.adminRoomsPage.title}</h1>
+        <Link href="/admin" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+          {pt.adminRoomsPage.back}
         </Link>
       </div>
-      {params.success ? <p className="mt-2 text-sm text-emerald-600">{params.success}</p> : null}
-      {params.error ? <p className="mt-2 text-sm text-rose-600">{params.error}</p> : null}
+      {params.success ? <p className="text-sm text-emerald-700">{params.success}</p> : null}
+      {params.error ? <p className="text-xs text-destructive">{params.error}</p> : null}
 
-      <section className="mt-8 rounded-xl border bg-white p-4 shadow-sm">
-        <h2 className="font-medium">Add a room</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Slug is used in URLs and must be unique (lowercase, hyphens). Photos: JPEG, PNG, WebP, or GIF, max 2MB.
-        </p>
-        <form action={createRoomAction} className="mt-4 space-y-3">
+      <SurfaceCard>
+        <h2 className="text-lg font-medium">{pt.adminRoomsPage.addTitle}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{pt.adminRoomsPage.addHint}</p>
+        <form action={createRoomAction} className="mt-4 space-y-4">
           <input type="hidden" name="propertyId" value={property.id} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="create-name">Name</Label>
-              <Input id="create-name" name="name" required placeholder="Blue Room" />
+              <Label htmlFor="create-name">{pt.adminRoomsPage.name}</Label>
+              <Input id="create-name" name="name" required placeholder={pt.adminRoomsPage.placeholderName} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="create-slug">Slug</Label>
-              <Input id="create-slug" name="slug" required placeholder="blue-room" />
+              <Label htmlFor="create-slug">{pt.adminRoomsPage.slug}</Label>
+              <Input id="create-slug" name="slug" required placeholder={pt.adminRoomsPage.placeholderSlug} />
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="create-sleeps">Sleeps</Label>
-              <Input id="create-sleeps" name="sleeps" type="number" min={1} max={50} placeholder="Optional" />
+              <Label htmlFor="create-sleeps">{pt.adminRoomsPage.sleeps}</Label>
+              <Input
+                id="create-sleeps"
+                name="sleeps"
+                type="number"
+                min={1}
+                max={50}
+                placeholder={pt.adminRoomsPage.placeholderSleeps}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="create-active">Status</Label>
+              <Label htmlFor="create-active">{pt.adminRoomsPage.status}</Label>
               <select
                 id="create-active"
                 name="isActive"
                 className="flex h-8 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
                 defaultValue="true"
               >
-                <option value="true">Active</option>
-                <option value="false">Inactive</option>
+                <option value="true">{pt.adminRoomsPage.active}</option>
+                <option value="false">{pt.adminRoomsPage.inactive}</option>
               </select>
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="create-description">Description</Label>
-            <Textarea id="create-description" name="description" rows={3} placeholder="Short description for guests" />
+            <Label htmlFor="create-description">{pt.adminRoomsPage.description}</Label>
+            <Textarea id="create-description" name="description" rows={3} placeholder={pt.adminRoomsPage.descPlaceholder} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="create-photo">Photo (optional)</Label>
+            <Label htmlFor="create-photo">{pt.adminRoomsPage.photoOptional}</Label>
             <Input id="create-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
           </div>
-          <Button type="submit">Create room</Button>
+          <Button type="submit">{pt.adminRoomsPage.create}</Button>
         </form>
-      </section>
+      </SurfaceCard>
 
-      <section className="mt-10">
-        <h2 className="font-medium">Existing rooms</h2>
+      <div>
+        <h2 className="text-lg font-medium">{pt.adminRoomsPage.existing}</h2>
         {!rooms || rooms.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No rooms yet. Create one above.</p>
+          <EmptyState title={pt.adminRoomsPage.noneYet} className="mt-4" />
         ) : (
-          <div className="mt-4 space-y-6">
+          <div className="mt-4 space-y-4">
             {rooms.map((room) => (
-              <div key={room.id} className="rounded-xl border bg-white p-4 shadow-sm">
-                <div className="flex flex-col gap-4 sm:flex-row">
+              <SurfaceCard key={room.id}>
+                <div className="flex flex-col gap-6 sm:flex-row">
                   <div className="sm:w-48">
-                    <div className="aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+                    <div className="aspect-[4/3] overflow-hidden rounded-xl bg-muted/40">
                       {room.photo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -109,27 +117,27 @@ export default async function AdminRoomsPage({
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                          No photo
+                        <div className="flex h-full items-center justify-center px-2 text-center text-xs text-muted-foreground">
+                          {pt.adminRoomsPage.noPhoto}
                         </div>
                       )}
                     </div>
                   </div>
-                  <form action={updateRoomAction} className="min-w-0 flex-1 space-y-3">
+                  <form action={updateRoomAction} className="min-w-0 flex-1 space-y-4">
                     <input type="hidden" name="roomId" value={room.id} />
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor={`name-${room.id}`}>Name</Label>
+                        <Label htmlFor={`name-${room.id}`}>{pt.adminRoomsPage.name}</Label>
                         <Input id={`name-${room.id}`} name="name" required defaultValue={room.name} />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor={`slug-${room.id}`}>Slug</Label>
+                        <Label htmlFor={`slug-${room.id}`}>{pt.adminRoomsPage.slug}</Label>
                         <Input id={`slug-${room.id}`} name="slug" required defaultValue={room.slug} />
                       </div>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor={`sleeps-${room.id}`}>Sleeps</Label>
+                        <Label htmlFor={`sleeps-${room.id}`}>{pt.adminRoomsPage.sleeps}</Label>
                         <Input
                           id={`sleeps-${room.id}`}
                           name="sleeps"
@@ -140,20 +148,20 @@ export default async function AdminRoomsPage({
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor={`active-${room.id}`}>Status</Label>
+                        <Label htmlFor={`active-${room.id}`}>{pt.adminRoomsPage.status}</Label>
                         <select
                           id={`active-${room.id}`}
                           name="isActive"
                           className="flex h-8 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
                           defaultValue={room.is_active ? "true" : "false"}
                         >
-                          <option value="true">Active</option>
-                          <option value="false">Inactive</option>
+                          <option value="true">{pt.adminRoomsPage.active}</option>
+                          <option value="false">{pt.adminRoomsPage.inactive}</option>
                         </select>
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor={`desc-${room.id}`}>Description</Label>
+                      <Label htmlFor={`desc-${room.id}`}>{pt.adminRoomsPage.description}</Label>
                       <Textarea
                         id={`desc-${room.id}`}
                         name="description"
@@ -162,7 +170,7 @@ export default async function AdminRoomsPage({
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor={`photo-${room.id}`}>New photo (optional)</Label>
+                      <Label htmlFor={`photo-${room.id}`}>{pt.adminRoomsPage.newPhotoOptional}</Label>
                       <Input
                         id={`photo-${room.id}`}
                         name="photo"
@@ -170,20 +178,20 @@ export default async function AdminRoomsPage({
                         accept="image/jpeg,image/png,image/webp,image/gif"
                       />
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
                       <label className="flex items-center gap-2 text-sm text-muted-foreground">
                         <input type="checkbox" name="clearPhoto" value="true" />
-                        Remove current photo
+                        {pt.adminRoomsPage.removePhoto}
                       </label>
-                      <Button type="submit">Save changes</Button>
+                      <Button type="submit">{pt.adminRoomsPage.saveChanges}</Button>
                     </div>
                   </form>
                 </div>
-              </div>
+              </SurfaceCard>
             ))}
           </div>
         )}
-      </section>
+      </div>
     </PageContainer>
   );
 }

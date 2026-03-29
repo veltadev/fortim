@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { pt } from "@/lib/i18n/pt";
 
 export const setPasswordFormSchema = z
   .object({
-    password: z.string().min(8, "Use at least 8 characters."),
+    password: z.string().min(8, pt.validations.passwordMin),
     confirmPassword: z.string(),
   })
   .refine((v) => v.password === v.confirmPassword, {
-    message: "Passwords do not match.",
+    message: pt.validations.passwordsMismatch,
     path: ["confirmPassword"],
   });

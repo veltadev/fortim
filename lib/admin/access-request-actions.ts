@@ -6,21 +6,12 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/permissions/checks";
+import { siteUrlBase } from "@/lib/auth/site-url";
 import { env } from "@/lib/supabase/env";
+import { pt } from "@/lib/i18n/pt";
 
-const idSchema = z.string().uuid("Invalid request.");
+const idSchema = z.string().uuid(pt.errors.invalidRequest);
 const accessDebug = process.env.ACCESS_DEBUG === "true";
-
-function siteUrlBase() {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
-  if (explicit) {
-    return explicit;
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-  return "http://localhost:3000";
-}
 
 function inviteRedirectTo() {
   return `${siteUrlBase()}/auth/set-password`;
@@ -29,7 +20,7 @@ function inviteRedirectTo() {
 function friendlyInviteError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("already been registered") || m.includes("already registered") || m.includes("user already")) {
-    return "That email already has an account. They can use “Forgot password” in Supabase Auth or sign in if they know their password.";
+    return pt.errors.duplicateEmail;
   }
   return message;
 }
@@ -38,7 +29,7 @@ export async function approveAccessRequestAction(formData: FormData) {
   const admin = await requireAdmin();
   const parsedId = idSchema.safeParse(String(formData.get("requestId") ?? ""));
   if (!parsedId.success) {
-    redirect(`/admin/access?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? "Invalid request.")}`);
+    redirect(`/admin/access?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? pt.errors.invalidRequest)}`);
   }
 
   const supabase = await createClient();
@@ -50,16 +41,16 @@ export async function approveAccessRequestAction(formData: FormData) {
     .single();
 
   if (fetchError || !row) {
-    redirect(`/admin/access?error=${encodeURIComponent(fetchError?.message ?? "Request not found.")}`);
+    redirect(`/admin/access?error=${encodeURIComponent(fetchError?.message ?? pt.errors.requestNotFound)}`);
   }
 
   if (row.status !== "pending") {
-    redirect(`/admin/access?error=${encodeURIComponent("This request was already handled.")}`);
+    redirect(`/admin/access?error=${encodeURIComponent(pt.errors.alreadyHandled)}`);
   }
 
   if (!env.SUPABASE_SERVICE_ROLE_KEY) {
     redirect(
-      `/admin/access?error=${encodeURIComponent("Invites require SUPABASE_SERVICE_ROLE_KEY on the server.")}`,
+      `/admin/access?error=${encodeURIComponent(pt.errors.invitesNeedServiceRole)}`,
     );
   }
 
@@ -104,14 +95,14 @@ export async function approveAccessRequestAction(formData: FormData) {
 
   revalidatePath("/admin/access");
   revalidatePath("/admin");
-  redirect("/admin/access?success=Invite%20sent%20and%20request%20approved.");
+  redirect(`/admin/access?success=${encodeURIComponent(pt.flash.inviteApproved)}`);
 }
 
 export async function rejectAccessRequestAction(formData: FormData) {
   const admin = await requireAdmin();
   const parsedId = idSchema.safeParse(String(formData.get("requestId") ?? ""));
   if (!parsedId.success) {
-    redirect(`/admin/access?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? "Invalid request.")}`);
+    redirect(`/admin/access?error=${encodeURIComponent(parsedId.error.issues[0]?.message ?? pt.errors.invalidRequest)}`);
   }
 
   const supabase = await createClient();
@@ -123,11 +114,11 @@ export async function rejectAccessRequestAction(formData: FormData) {
     .single();
 
   if (!row) {
-    redirect("/admin/access?error=Request%20not%20found.");
+    redirect(`/admin/access?error=${encodeURIComponent(pt.errors.requestNotFound)}`);
   }
 
   if (row.status !== "pending") {
-    redirect(`/admin/access?error=${encodeURIComponent("This request was already handled.")}`);
+    redirect(`/admin/access?error=${encodeURIComponent(pt.errors.alreadyHandled)}`);
   }
 
   const { error } = await supabase
@@ -146,5 +137,5 @@ export async function rejectAccessRequestAction(formData: FormData) {
 
   revalidatePath("/admin/access");
   revalidatePath("/admin");
-  redirect("/admin/access?success=Request%20rejected.");
+  redirect(`/admin/access?success=${encodeURIComponent(pt.flash.requestRejected)}`);
 }

@@ -1,5 +1,8 @@
 import { BookingForm } from "@/components/bookings/booking-form";
 import { PageContainer } from "@/components/layout/page-container";
+import { SurfaceCard } from "@/components/layout/surface-card";
+import { EmptyState } from "@/components/layout/empty-state";
+import { pt } from "@/lib/i18n/pt";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,7 +23,11 @@ export default async function NewBookingPage({
   const { data: property } = await supabase.from("properties").select("id,name").limit(1).single();
 
   if (!property?.id) {
-    return <PageContainer><p>No property configured. Run the seed SQL first.</p></PageContainer>;
+    return (
+      <PageContainer>
+        <EmptyState title={pt.bookingsNewPage.noProperty} />
+      </PageContainer>
+    );
   }
 
   const { data: rooms } = await supabase
@@ -31,21 +38,29 @@ export default async function NewBookingPage({
     .order("name", { ascending: true });
 
   if (!rooms || rooms.length === 0) {
-    return <PageContainer><p>No active rooms found. Ask an admin to configure rooms.</p></PageContainer>;
+    return (
+      <PageContainer>
+        <EmptyState title={pt.bookingsNewPage.noRooms} />
+      </PageContainer>
+    );
   }
 
   return (
     <PageContainer>
-      <h1 className="text-2xl font-semibold">Book a stay</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Select a room, then choose check-in and checkout dates.</p>
-      {params.error ? <p className="mt-3 text-sm text-rose-600">{params.error}</p> : null}
-      <div className="mt-6 max-w-xl">
-        <BookingForm
-          rooms={rooms}
-          defaultRoomId={params.roomId}
-          defaultStart={params.startDate}
-          defaultEnd={params.endDate}
-        />
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{pt.bookingsNewPage.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{pt.bookingsNewPage.subtitle}</p>
+      </div>
+      {params.error ? <p className="text-xs text-destructive">{params.error}</p> : null}
+      <div className="max-w-xl">
+        <SurfaceCard>
+          <BookingForm
+            rooms={rooms}
+            defaultRoomId={params.roomId}
+            defaultStart={params.startDate}
+            defaultEnd={params.endDate}
+          />
+        </SurfaceCard>
       </div>
     </PageContainer>
   );
