@@ -11,6 +11,9 @@ import { pt } from "@/lib/i18n/pt";
 import { isNavActivePath } from "@/lib/navigation-active";
 import { cn } from "@/lib/utils";
 
+/** Set `NEXT_PUBLIC_BURGER_NAV_DEBUG=true` for on-device checks (console + optional alert + high-vis control). */
+const burgerNavDebug = process.env.NEXT_PUBLIC_BURGER_NAV_DEBUG === "true";
+
 function MenuIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
@@ -76,7 +79,25 @@ export function HeaderAuthenticatedNav({
     }
   }, [open]);
 
+  useEffect(() => {
+    if (!burgerNavDebug) return;
+    console.info("[nav-mobile] open state:", open);
+  }, [open]);
+
+  useEffect(() => {
+    if (!burgerNavDebug || !open) return;
+    console.info("[nav-mobile] mounted portal menu (expect #mobile-nav in document)");
+  }, [open]);
+
   const close = () => setOpen(false);
+
+  const onBurgerActivate = () => {
+    if (burgerNavDebug) {
+      console.info("[nav-mobile] burger activate; current open:", open);
+      alert("burger clicked");
+    }
+    setOpen((value) => !value);
+  };
 
   const mobileMenu = open ? (
       <>
@@ -155,10 +176,10 @@ export function HeaderAuthenticatedNav({
   const portalTarget = typeof document !== "undefined" ? document.body : null;
 
   return (
-    <>
+    <div className="relative z-20 flex min-w-0 flex-1 items-center justify-end gap-2 md:gap-4">
       {/*
-        Desktop: flex-1 row (nav + user). Mobile: drawer-only — burger is a sibling below,
-        not inside flex-1/min-w-0, so it stays flush-right and receives taps reliably.
+        Single flex row so the mobile trigger is not a separate root flex item next to a
+        hidden desktop block (avoids odd stacking / hit-testing on small screens).
       */}
       <div className="relative z-10 hidden min-w-0 flex-1 items-center justify-end gap-2 md:flex md:gap-4">
         <nav className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 lg:gap-x-6">
@@ -200,21 +221,38 @@ export function HeaderAuthenticatedNav({
         </div>
       </div>
 
-      <div className="relative z-10 flex shrink-0 md:hidden">
-        <Button
+      <div
+        className={cn(
+          "flex shrink-0 md:hidden",
+          burgerNavDebug
+            ? "fixed right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-[2147483647]"
+            : "relative z-50",
+        )}
+      >
+        {/*
+          Native control (not shared Button): ghost buttons use `active:translate-y-px`, which
+          can interfere with touch hit-testing on some mobile WebKit builds when combined with
+          sticky/backdrop parents.
+        */}
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="touch-manipulation"
+          className={cn(
+            "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-transparent bg-transparent text-foreground outline-none transition-colors",
+            "pointer-events-auto touch-manipulation [-webkit-tap-highlight-color:transparent]",
+            "hover:bg-muted/80 active:bg-muted",
+            "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+            burgerNavDebug && "border-2 border-red-600 bg-yellow-300 text-black",
+          )}
           aria-expanded={open}
-          aria-controls="mobile-nav"
+          aria-controls={open ? "mobile-nav" : undefined}
           aria-label="Menu"
-          onClick={() => setOpen(true)}
+          onPointerDown={() => burgerNavDebug && console.info("[nav-mobile] pointerdown on burger")}
+          onClick={onBurgerActivate}
         >
-          <MenuIcon className="size-5" />
-        </Button>
+          <MenuIcon className="pointer-events-none size-5 shrink-0" />
+        </button>
         {mobileMenu && portalTarget ? createPortal(mobileMenu, portalTarget) : null}
       </div>
-    </>
+    </div>
   );
 }

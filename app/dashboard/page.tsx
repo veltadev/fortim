@@ -35,9 +35,6 @@ export default async function DashboardPage() {
             <Link href="/rooms" className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto")}>
               {pt.dashboard.browseRooms}
             </Link>
-            <Link href="/bookings/new" className={cn(buttonVariants({ variant: "default" }), "w-full sm:w-auto")}>
-              {pt.dashboard.bookStay}
-            </Link>
             <Link href="/bookings" className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto")}>
               {pt.dashboard.myBookings}
             </Link>

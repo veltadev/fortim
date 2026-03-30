@@ -3,6 +3,7 @@ import { format, startOfMonth, endOfMonth, addMonths, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { PageContainer } from "@/components/layout/page-container";
+import { CalendarReserveMatrix } from "@/components/calendar/calendar-reserve-matrix";
 import { EmptyState } from "@/components/layout/empty-state";
 import { SurfaceCard } from "@/components/layout/surface-card";
 import { buttonVariants } from "@/lib/ui/button-variants";
@@ -10,11 +11,11 @@ import { pt } from "@/lib/i18n/pt";
 import { requireUser } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { buildMonthDays, getDateBlockMatch, type CalendarBlock } from "@/lib/booking/calendar";
+import { buildMonthDays, type CalendarBlock } from "@/lib/booking/calendar";
 import { hasDateOverlap } from "@/lib/booking/overlap";
 import { toIsoDateOnly } from "@/lib/date/format";
 
-type CalendarSearchParams = Promise<{ month?: string }>;
+type CalendarSearchParams = Promise<{ month?: string; error?: string; success?: string }>;
 type BookingProfile = { full_name: string | null; email: string | null };
 type BookingRow = {
   room_id: string;
@@ -79,7 +80,13 @@ export default async function CalendarPage({
     );
   }
 
-  const [{ data: rooms }, { data: bookings }, { data: blackouts }] = await Promise.all([
+  const [
+    { data: rooms },
+    { data: bookings },
+    { data: blackouts },
+    { data: bookingRuleRow },
+    { data: allRoomBookings },
+  ] = await Promise.all([
     supabase
       .from("rooms")
       .select("id,name,is_active")
@@ -102,6 +109,15 @@ export default async function CalendarPage({
       .lt("start_date", monthEndPlus1Iso)
       .gt("end_date", monthStartIso)
       .order("start_date", { ascending: true }),
+    supabase
+      .from("booking_rules")
+      .select("min_nights,max_nights,turnover_days")
+      .eq("property_id", property.id)
+      .maybeSingle(),
+    supabase
+      .from("bookings")
+      .select("room_id,start_date,end_date")
+      .eq("property_id", property.id),
   ]);
 
   if (!rooms || rooms.length === 0) {
@@ -136,8 +152,47 @@ export default async function CalendarPage({
     bookingsByRoomId.set(booking.room_id, roomBookings);
   }
 
-  const gridTemplateColumns = `minmax(6.5rem, 8rem) repeat(${rooms.length}, minmax(6.5rem, 8.5rem))`;
-  const monthLabel = format(selectedMonth, "MMMM yyyy", { locale: ptBR });
+  const monthLabelRaw = format(selectedMonth, "MMMM yyyy", { locale: ptBR });
+  const monthLabel =
+    monthLabelRaw.length > 0
+      ? monthLabelRaw.charAt(0).toLocaleUpperCase("pt-BR") + monthLabelRaw.slice(1)
+      : monthLabelRaw;
+  const monthParam = monthParamValue(selectedMonth);
+  const dayRows = monthDays.map((day) => ({
+    iso: format(day, "yyyy-MM-dd"),
+    shortLabel: format(day, "dd/MM"),
+    fullLabel: format(day, "EEEE, d 'de' MMMM", { locale: ptBR }),
+  }));
+  const blocksByRoomId = Object.fromEntries(
+    rooms.map((room) => [
+      room.id,
+      [
+        ...(bookingsByRoomId.get(room.id) ?? []),
+        ...blackoutBlocks,
+      ],
+    ]),
+  );
+
+  const existingBookingsByRoomId: Record<string, { start_date: string; end_date: string }[]> = {};
+  for (const room of rooms) {
+    existingBookingsByRoomId[room.id] = [];
+  }
+  for (const row of allRoomBookings ?? []) {
+    const list = existingBookingsByRoomId[row.room_id] ?? [];
+    list.push({ start_date: row.start_date, end_date: row.end_date });
+    existingBookingsByRoomId[row.room_id] = list;
+  }
+
+  const bookingRule =
+    bookingRuleRow &&
+    typeof bookingRuleRow.min_nights === "number" &&
+    typeof bookingRuleRow.turnover_days === "number"
+      ? {
+          min_nights: bookingRuleRow.min_nights,
+          max_nights: bookingRuleRow.max_nights,
+          turnover_days: bookingRuleRow.turnover_days,
+        }
+      : null;
 
   const prevMonth = addMonths(selectedMonth, -1);
   const nextMonth = addMonths(selectedMonth, 1);
@@ -184,74 +239,16 @@ export default async function CalendarPage({
         </SurfaceCard>
       </div>
 
-      <div className="mt-6 overflow-x-auto">
-        <div
-          className="grid gap-px rounded-xl bg-border/80 p-1"
-          style={{ gridTemplateColumns }}
-          role="grid"
-          aria-label="Matriz de disponibilidade"
-        >
-          <div className="sticky left-0 top-0 z-40 bg-card px-2 py-2" role="columnheader" aria-label="Dias do mês" />
-          {rooms.map((room) => (
-            <div
-              key={`header-${room.id}`}
-              role="columnheader"
-              className="sticky top-0 z-30 bg-card px-2 py-2 text-center text-xs font-medium text-foreground"
-              title={room.name}
-            >
-              <span className="block truncate">{room.name}</span>
-            </div>
-          ))}
-
-          {monthDays.map((day) => {
-            const iso = format(day, "yyyy-MM-dd");
-            const dayLabel = format(day, "dd/MM");
-
-            return (
-              <div key={`row-${iso}`} role="row" className="contents">
-                <div
-                  role="rowheader"
-                  className="sticky left-0 z-20 bg-card px-2 py-2 text-xs font-medium text-muted-foreground"
-                  title={format(day, "EEEE, d 'de' MMMM", { locale: ptBR })}
-                >
-                  {dayLabel}
-                </div>
-                {rooms.map((room) => {
-                  const blocksForRoom: CalendarBlock[] = [
-                    ...(bookingsByRoomId.get(room.id) ?? []),
-                    ...blackoutBlocks,
-                  ];
-                  const block = getDateBlockMatch(iso, blocksForRoom);
-                  const available = !block;
-                  const reason = !block
-                    ? null
-                    : block.type === "blackout"
-                      ? pt.calendarBlockReason.blackout(block.label)
-                      : pt.calendarBlockReason.booked(block.label);
-                  const cellText = block?.type === "booking" ? block.label : "";
-
-                  return (
-                    <div
-                      key={`${iso}-${room.id}`}
-                      role="gridcell"
-                      aria-label={`${dayLabel} - ${room.name}: ${reason ?? pt.calendarUi.available}`}
-                      title={reason ?? pt.calendarUi.available}
-                      className={cn(
-                        "flex h-8 items-center justify-center rounded border px-0.5 text-[10px] font-medium",
-                        available
-                          ? "border-emerald-200 bg-emerald-50"
-                          : "border-rose-200 bg-rose-50",
-                      )}
-                    >
-                      {cellText ? <span className="w-full truncate text-center leading-none">{cellText}</span> : null}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <CalendarReserveMatrix
+        rooms={rooms.map((room) => ({ id: room.id, name: room.name }))}
+        dayRows={dayRows}
+        blocksByRoomId={blocksByRoomId}
+        monthParam={monthParam}
+        initialError={params.error}
+        initialSuccess={params.success}
+        bookingRule={bookingRule}
+        existingBookingsByRoomId={existingBookingsByRoomId}
+      />
     </PageContainer>
   );
 }

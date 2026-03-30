@@ -17,6 +17,24 @@ import { pt } from "@/lib/i18n/pt";
 import { requireAdmin } from "@/lib/permissions/checks";
 import { createClient } from "@/lib/supabase/server";
 
+type BookingProfileJoin = { full_name: string | null; email: string | null };
+
+function profileFromBookingJoin(
+  profile: BookingProfileJoin | BookingProfileJoin[] | null | undefined,
+): BookingProfileJoin | null {
+  if (!profile) return null;
+  if (Array.isArray(profile)) return profile[0] ?? null;
+  return profile;
+}
+
+type AdminBookingListRow = {
+  id: string;
+  start_date: string;
+  end_date: string;
+  rooms: Parameters<typeof roomNameFromJoin>[0];
+  profile: BookingProfileJoin | BookingProfileJoin[] | null;
+};
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -34,7 +52,9 @@ export default async function AdminPage({
       supabase.from("profiles").select("id,email,full_name,role").order("created_at", { ascending: true }),
       supabase
         .from("bookings")
-        .select("id,start_date,end_date,rooms!bookings_room_id_fkey(name),profiles!bookings_user_id_fkey(full_name,email)")
+        .select(
+          "id,start_date,end_date,rooms!bookings_room_id_fkey(name),profile:profiles!bookings_user_id_fkey(full_name,email)",
+        )
         .order("start_date", { ascending: false }),
     ]);
 
@@ -167,22 +187,27 @@ export default async function AdminPage({
         <SurfaceCard className="lg:col-span-2">
           <h2 className="text-lg font-medium">{pt.adminPage.allBookings}</h2>
           <div className="mt-4 space-y-2 text-sm">
-            {(bookings ?? []).map((booking) => (
-              <div
-                key={booking.id}
-                className="rounded-xl border border-border/60 bg-muted/10 px-3 py-3"
-              >
-                <p className="font-medium text-foreground">
-                  {booking.start_date} — {booking.end_date}
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  {pt.dashboard.room}: {roomNameFromJoin(booking.rooms) ?? pt.bookingsPage.unknownRoom}
-                </p>
-                <p className="text-muted-foreground">
-                  {booking.profiles?.[0]?.full_name || booking.profiles?.[0]?.email || pt.adminPage.unknownMember}
-                </p>
-              </div>
-            ))}
+            {((bookings ?? []) as AdminBookingListRow[]).map((booking) => {
+              const profile = profileFromBookingJoin(booking.profile);
+              return (
+                <div
+                  key={booking.id}
+                  className="rounded-xl border border-border/60 bg-muted/10 px-3 py-3"
+                >
+                  <p className="font-medium text-foreground">
+                    {booking.start_date} — {booking.end_date}
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {pt.dashboard.room}: {roomNameFromJoin(booking.rooms) ?? pt.bookingsPage.unknownRoom}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {profile?.full_name?.trim() ||
+                      profile?.email?.trim() ||
+                      pt.adminPage.unknownMember}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </SurfaceCard>
       </div>

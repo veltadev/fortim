@@ -147,6 +147,28 @@ export const pt = {
     continueBooking: "Continuar para a reserva",
   },
 
+  calendarReserve: {
+    exitMode: "Sair do modo reserva",
+    enterMode: "Reservar",
+    clearAll: "Limpar tudo",
+    clearRoom: "Limpar este quarto",
+    switchRoomTitle: "Selecionar neste quarto?",
+    switchRoomBody:
+      "Você já tem dias selecionados em outro(s) quarto(s). Para selecionar aqui, limpe as outras seleções ou cancele.",
+    switchRoomConfirm: "Limpar outros e selecionar aqui",
+    switchRoomCancel: "Cancelar",
+    summaryHint:
+      "Selecione dias disponíveis; arraste para intervalos contínuos. Vários quartos e vários intervalos por quarto são permitidos.",
+    confirmBooking: "Confirmar reserva",
+    dragHint: "Segure e arraste em células livres do mesmo quarto para selecionar um intervalo.",
+    unavailableDay: "Este dia está indisponível para reserva.",
+    contiguousRequired: "A seleção deve ser um intervalo contínuo apenas com dias disponíveis.",
+    noSelection: "Nenhuma reserva selecionada.",
+    validationPending: "Corrija os problemas acima antes de confirmar.",
+    summaryNights: (n: number) => `${n} noite(s)`,
+    summaryRange: (start: string, endExclusive: string) => `${start} até ${endExclusive}`,
+  },
+
   roomsPage: {
     title: "Quartos",
     browseSubtitle: (propertyName: string) =>

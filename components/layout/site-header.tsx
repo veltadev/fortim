@@ -39,20 +39,22 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 isolate z-[100] border-b border-border/80 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-      <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3.5 md:px-6">
+      <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 py-3.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-6">
         <Link
           href={authed ? "/dashboard" : "/"}
-          className="shrink-0 text-base font-semibold tracking-tight text-foreground"
+          className="relative z-0 shrink-0 text-base font-semibold tracking-tight text-foreground"
         >
           {pt.nav.brand}
         </Link>
 
         {authed ? (
-          <HeaderAuthenticatedNav
-            userEmail={user?.email ?? null}
-            isAdmin={profile?.role === "admin"}
-            pendingAccessCount={pendingAccessCount}
-          />
+          <div className="flex min-w-0 flex-1 justify-end">
+            <HeaderAuthenticatedNav
+              userEmail={user?.email ?? null}
+              isAdmin={profile?.role === "admin"}
+              pendingAccessCount={pendingAccessCount}
+            />
+          </div>
         ) : (
           <nav className="flex shrink-0 items-center gap-4 md:gap-6">
             <Link
